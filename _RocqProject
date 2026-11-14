@@ -1,0 +1,13 @@
+-Q theories NPSlides
+
+theories/Sensor.v
+theories/Slide.v
+theories/Shapes.v
+theories/Chart.v
+theories/AP.v
+theories/SAT.v
+theories/Build.v
+theories/Examples.v
+theories/Autoplay.v
+theories/Minimal.v
+theories/Reduction.v
