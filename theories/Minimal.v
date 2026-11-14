@@ -13,7 +13,7 @@
       forward is waiting on [A1]/[B2], so [B1] never moves it into the loop;
     - 2v7 starts at 123, not 110: otherwise it can be answered before the
       literal slides are active, leaving both x and ~x true;
-    - the clause slide starts at 517, not 510: otherwise [A8] can be
+    - the clause slide starts at 417, not 410: otherwise [A8] can be
       touched before the touch notes have moved the literal tails into
       place, satisfying the clause with a false literal. *)
 
@@ -21,30 +21,30 @@ From Stdlib Require Import List Arith.
 From NPSlides Require Import Sensor Slide Chart AP Build Autoplay.
 Import ListNotations.
 
-(** first x: 1-4 ++ loop*4 ++ 4<8 *)
-Definition x1 := slide_of 120 650 P1 ([(Straight, P4)] ++ rep 4 loop ++ [(EdgeCW, P8)]).
-(** second x: 1-4 ++ loop*4 ++ 4^6-1 *)
-Definition x2 := slide_of 121 651 P1
-  ([(Straight, P4)] ++ rep 4 loop ++ [(EdgeCW, P6); (Straight, P1)]).
-(** ~x: 1^4 ++ loop*4 ++ 4^7q3 *)
-Definition nx := slide_of 122 652 P1
-  ([(EdgeCW, P4)] ++ rep 4 loop ++ [(EdgeCW, P7); (InnerCW, P3)]).
+(** first x: 1-4 ++ loop*3 ++ 4<8 *)
+Definition x1 := slide_of 120 550 P1 ([(Straight, P4)] ++ rep 3 loop ++ [(EdgeCW, P8)]).
+(** second x: 1-4 ++ loop*3 ++ 4^6-1 *)
+Definition x2 := slide_of 121 551 P1
+  ([(Straight, P4)] ++ rep 3 loop ++ [(EdgeCW, P6); (Straight, P1)]).
+(** ~x: 1^4 ++ loop*3 ++ 4^7q3 *)
+Definition nx := slide_of 122 552 P1
+  ([(EdgeCW, P4)] ++ rep 3 loop ++ [(EdgeCW, P7); (InnerCW, P3)]).
 
 Definition selection : chart :=
   [ slide_of 123 130 P2 [(Center, P7)];  (** force one to be false *)
     touch_at 131 A4;
     touch_at 231 A2; touch_at 232 B2; touch_at 233 A4 ].  (** flush *)
 
-(** Batch manager: loop*n from time 1 to 100n.  Only n <= 7 matter, as
-    every other note ends by 652. *)
+(** Batch manager: loop*n from time 1 to 100n.  Only n <= 6 matter, as
+    every other note ends by 552. *)
 Definition separators : chart :=
-  map (fun n => slide_of 1 (100 * n) P4 (rep n loop)) [1; 2; 3; 4; 5; 6; 7].
+  map (fun n => slide_of 1 (100 * n) P4 (rep n loop)) [1; 2; 3; 4; 5; 6].
 
 Definition clause : chart :=
-  [ slide_of 517 550 P8 [(Straight, P2)];
-    touch_at 511 A4; touch_at 512 A5; touch_at 513 A6;
-    touch_at 514 A7; touch_at 515 B7; touch_at 516 B8;
-    touch_at 551 A3 ].
+  [ slide_of 417 450 P8 [(Straight, P2)];
+    touch_at 411 A4; touch_at 412 A5; touch_at 413 A6;
+    touch_at 414 A7; touch_at 415 B7; touch_at 416 B8;
+    touch_at 451 A3 ].
 
 Definition chart_xxnx : chart := [x1; x2; nx] ++ selection ++ separators ++ clause.
 
@@ -63,27 +63,27 @@ Definition run (choices : list (time * list sensor)) : list (time * time) :=
 (** ** Honest play: choose x at 130 ([A2] makes ~x false, [B2] makes x
     false), then satisfy the clause with a true literal. *)
 
-Example x_true_clause_A8 : run [(130, [A2]); (520, [A8])] = [].
+Example x_true_clause_A8 : run [(130, [A2]); (420, [A8])] = [].
 Proof. vm_compute. reflexivity. Qed.
 
-Example x_true_clause_A1 : run [(130, [A2]); (520, [A1])] = [].
+Example x_true_clause_A1 : run [(130, [A2]); (420, [A1])] = [].
 Proof. vm_compute. reflexivity. Qed.
 
-Example x_false_clause_B1 : run [(130, [B2]); (520, [B1])] = [].
+Example x_false_clause_B1 : run [(130, [B2]); (420, [B1])] = [].
 Proof. vm_compute. reflexivity. Qed.
 
 (** ** Satisfying the clause with a false literal fails *)
 
 Example x_false_clause_A8 :
-  run [(130, [B2]); (520, [A8]); (550, [A2])] = [(120, 650)].
+  run [(130, [B2]); (420, [A8]); (450, [A2])] = [(120, 550)].
 Proof. vm_compute. reflexivity. Qed.
 
-Example x_false_clause_A1 : run [(130, [B2]); (520, [A1])] = [(121, 651)].
+Example x_false_clause_A1 : run [(130, [B2]); (420, [A1])] = [(121, 551)].
 Proof. vm_compute. reflexivity. Qed.
 
 Example x_false_clause_A8_early :
-  run [(130, [B2]); (517, [A8]); (550, [A2])] = [(120, 650)].
+  run [(130, [B2]); (417, [A8]); (450, [A2])] = [(120, 550)].
 Proof. vm_compute. reflexivity. Qed.
 
-Example x_true_clause_B1 : run [(130, [A2]); (520, [B1])] = [(122, 652)].
+Example x_true_clause_B1 : run [(130, [A2]); (420, [B1])] = [(122, 552)].
 Proof. vm_compute. reflexivity. Qed.

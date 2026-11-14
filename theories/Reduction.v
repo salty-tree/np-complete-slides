@@ -28,16 +28,13 @@ Definition num_vars (f : cnf) : nat :=
 Definition num_clauses (f : cnf) : nat := length f.
 
 (** First batch of variable [v]'s selection window. *)
-Definition var_batch (f : cnf) (v : var) : nat :=
-  0. (* TODO *)
+Definition var_batch (f : cnf) (v : var) : nat := v * 2 + 1.
 
 (** First batch of clause [j]'s window. *)
-Definition clause_batch (f : cnf) (j : nat) : nat :=
-  0. (* TODO *)
+Definition clause_batch (f : cnf) (j : nat) : nat := 2 * num_vars f + 2 + 2*j.
 
 (** Number of batches the chart spans; separators cover all of them. *)
-Definition num_batches (f : cnf) : nat :=
-  0. (* TODO *)
+Definition num_batches (f : cnf) : nat := 2 * num_vars f + 2 * num_clauses f + 3.
 
 (** ** Gadgets *)
 
@@ -66,17 +63,44 @@ Definition literal_tail (i : nat) : list (kind * pos) :=
 
 (** The slide for literal [l] at position [i] of clause [j]. *)
 Definition occurrence (f : cnf) (j i : nat) (l : literal) : note :=
-  slide_of 0 0 P1 (literal_prefix l ++ literal_tail i). (* TODO: times, loop count *)
+  let var := match l with
+    | Pos v => v
+    | Neg v => v
+  end in
+  let vb := var_batch f var in
+  let cb := clause_batch f j in
+  let loop_count := cb - vb in
+  let t_start := vb * batch_len + 10 in
+  (* A true literal reaches its tail one batch after the clause. *)
+  let t_end := (cb + 1) * batch_len + 50 in
+  slide_of t_start t_end P1 (literal_prefix l ++ rep loop_count loop ++ literal_tail i).
+
+Fixpoint touch_seq (start_time : nat) (ss : list sensor) : chart :=
+  match ss with
+  | [] => []
+  | s :: ss' => (touch_at start_time s) :: touch_seq (S start_time) ss'
+  end.
 
 (** Variable [v]'s selection: 2v7, then touches that move the chosen
-    literals' slides into the loop, then a flush for the rest. *)
+    literals' slides into the loop, then a flush for the rest.
+
+    The [A5; A6; B6; C] after entering the loop keeps the new slides in
+    step with the separators.  Without it, the player can advance the
+    separators part-way through a loop before the [A4] at [b+40]; the
+    chosen literals then enter behind and lose a whole loop, becoming
+    "late" like the other polarity (see [desync_attack] below). *)
 Definition selection (f : cnf) (v : var) : chart :=
-  []. (* TODO *)
+  let b := batch_len * (var_batch f v) in
+  [slide_of (b+20) (b+30) P2 [(Center, P7)]; touch_at (b+40) A4]
+  ++ touch_seq (b+41) [A5; A6; B6; C]
+  ++ touch_seq (b+140) [A2; B2; A4].
 
 (** Clause [j]'s gadget: touch notes moving active literal tails into
     place, the 8-2 slide, and the follow-up touch(es). *)
 Definition clause_gadget (f : cnf) (j : nat) (c : clause) : chart :=
-  []. (* TODO *)
+  let b := batch_len * clause_batch f j in
+  (touch_seq (b+10) [A4; A5; A6; A7; B7; B8])
+  ++ [slide_of (b+20) (b+30) P8 [(Straight, P2)]; touch_at (b+40) A3].
 
 (** ** The reduction *)
 
@@ -111,10 +135,25 @@ Qed.
 
 (** ** Testing honest play *)
 
+Definition var_choice (f : cnf) (a : assignment) (v : nat) : list (time * list sensor) :=
+  let b := batch_len * (var_batch f v) in
+  [
+    (b + 21, [if a v then A2 else B2]);
+    (b + 22, [C])
+  ].
+
+Definition clause_choice (f : cnf) (a : assignment) (c : nat * clause) : time * list sensor :=
+  let (n, c) := c in
+  let eval := fun x => option_rect (fun _ => bool) (lit_eval a) false (nth_error c x) in
+  let b := batch_len * (clause_batch f n) in (b+25, [
+    if eval 0 then A8 else if eval 1 then A1 else B1
+  ]).
+
 (** The player's choices for assignment [a]: the 2v7 answer for each
     variable, and for each clause the sensor of a true literal. *)
 Definition honest_choices (f : cnf) (a : assignment) : list (time * list sensor) :=
-  []. (* TODO *)
+  flat_map (var_choice f a) (seq 0 (num_vars f))
+  ++ map (clause_choice f a) (enumerate f).
 
 (** Notes missed when autoplaying [reduce f] honestly under [a]; this
     should be [[]] whenever [cnf_eval a f = true]. *)
@@ -125,5 +164,64 @@ Definition check (f : cnf) (a : assignment) : list (time * time) :=
 Definition f_taut : cnf := [[Pos 0; Pos 0; Neg 0]].
 Definition f_two : cnf := [[Pos 0; Pos 1; Pos 1]; [Neg 0; Neg 1; Neg 1]].
 Definition f_unsat : cnf := [[Pos 0; Pos 0; Pos 0]; [Neg 0; Neg 0; Neg 0]].
+Definition f3 : cnf :=
+  [[Pos 0; Neg 1; Pos 2]; [Neg 0; Pos 1; Neg 2]; [Pos 1; Pos 2; Pos 0]].
 
-(* Eval vm_compute in check f_two (fun v => v =? 0). *)
+(** Satisfying assignments clear the chart. *)
+
+Example taut_true : check f_taut (fun _ => true) = [].
+Proof. vm_compute. reflexivity. Qed.
+
+Example taut_false : check f_taut (fun _ => false) = [].
+Proof. vm_compute. reflexivity. Qed.
+
+Example two_x0 : check f_two (fun v => v =? 0) = [].
+Proof. vm_compute. reflexivity. Qed.
+
+Example two_x1 : check f_two (fun v => v =? 1) = [].
+Proof. vm_compute. reflexivity. Qed.
+
+Example f3_sat : check f3 (fun v => negb (v =? 0)) = [].
+Proof. vm_compute. reflexivity. Qed.
+
+(** Non-satisfying assignments miss a note: the clause is answered with
+    a false literal, whose slide then finishes early. *)
+
+(** Only x1 true leaves clause 0 [(x0 \/ ~x1 \/ x2)] false. *)
+Example f3_unsat_assignment : check f3 (fun v => v =? 1) = [(510, 950)].
+Proof. vm_compute. reflexivity. Qed.
+
+Example unsat_true : check f_unsat (fun _ => true) = [(110, 750)].
+Proof. vm_compute. reflexivity. Qed.
+
+Example unsat_false : check f_unsat (fun _ => false) = [(110, 550)].
+Proof. vm_compute. reflexivity. Qed.
+
+(** ** Attacks on [f_unsat]
+
+    Each tries to make x0 false at selection (B2) and then answer both
+    clauses with A8.  [desync_attack] cleared the chart before the
+    [A5; A6; B6; C] touches were added to [selection]. *)
+
+Definition run (f : cnf) (choices : list (time * list sensor)) : list (time * time) :=
+  failing_spans (autoplay (reduce f) (choices_of choices)) (reduce f).
+
+(** Advance the separators by A5 A6 B6 before x0 enters the loop. *)
+Example desync_attack :
+  run f_unsat [(121, [B2]); (122, [C]); (125, [A5]); (126, [A6]); (127, [B6]);
+               (425, [A8]); (625, [A8])] = [(110, 550)].
+Proof. vm_compute. reflexivity. Qed.
+
+(** Advance the separators by A5 A6 B6 beforehand, then C right after
+    x0 enters. *)
+Example desync_attack_C :
+  run f_unsat [(121, [B2]); (122, [C]); (125, [A5; A6; B6]); (141, [C]);
+               (425, [A8]); (625, [A8])] = [(110, 550)].
+Proof. vm_compute. reflexivity. Qed.
+
+(** Advance the separators by A5 beforehand, then C B4 right after x0
+    enters. *)
+Example desync_attack_C_B4 :
+  run f_unsat [(121, [B2]); (122, [C]); (125, [A5]); (141, [C; B4]);
+               (425, [A8]); (625, [A8])] = [(110, 550)].
+Proof. vm_compute. reflexivity. Qed.
