@@ -10,7 +10,7 @@
     Every TODO below is a placeholder that compiles; fill them in, then
     use [check] at the bottom to test honest play on small formulas. *)
 
-From Stdlib Require Import List Arith Bool.
+From Stdlib Require Import List Arith Bool Lia.
 From NPSlides Require Import Sensor Slide Chart AP Build Autoplay SAT.
 Import ListNotations.
 
@@ -236,16 +236,6 @@ Lemma honest_autoplay_correct :
   (autoplay (reduce f) (choices_of (honest_choices f a))) t = (honest_autoplay f a) t.
 Abort.
 
-Lemma note_ok_slide :
-  forall i s e p moves x,
-  build p moves = Some x ->
-  note_ok i (slide_of s e p moves) = slide_ok (mkSlide s e p x) i.
-Proof.
-  intros.
-  unfold note_ok, slide_of. rewrite H.
-  reflexivity.
-Qed.
-
 Lemma touch_ok_app :
   forall t c1 c2,
     touch_ok t (choices_of (c1 ++ c2)) <-> touch_ok t (choices_of c1) \/ touch_ok t (choices_of c2).
@@ -275,6 +265,50 @@ Proof.
   intros. repeat rewrite touch_ok_app. right. left.
   unfold touch_ok, touch_sensor, touch_time. simpl.
   rewrite Nat.eqb_refl. simpl. left. reflexivity.
+Qed.
+
+Lemma progress_end_independent :
+  forall s e1 e2 p i t, progress (mkSlide s e1 p) i t = progress (mkSlide s e2 p) i t.
+Proof.
+  intros.
+  induction t.
+  - reflexivity.
+  - simpl. rewrite IHt. reflexivity.
+Qed.
+
+Lemma advance_inflate :
+  forall p k s, advance p k s >= k.
+Proof.
+  intros. unfold advance.
+  repeat match goal with
+  | |- context [match ?x with _ => _ end] =>
+      destruct x eqn:?
+  end; lia.
+Qed.
+
+Lemma trace_inflate :
+  forall t k p, trace p k t >= k.
+Proof.
+  unfold trace.
+  intros t. induction t; intros; simpl.
+  - lia.
+  - apply Nat.le_trans with (m := advance p k a).
+    + apply advance_inflate.
+    + apply IHt.
+Qed.
+
+Lemma progress_monotonic :
+  forall s i t1 t2, t1 > t2 -> progress s i t1 >= progress s i t2.
+Proof.
+  intros. induction H.
+  - simpl. destruct (slide_start s <=? t2).
+    + apply trace_inflate.
+    + lia.
+  - simpl. apply Nat.le_trans with (m := progress s i m).
+    + apply IHle.
+    + destruct (slide_start s <=? m).
+      * apply trace_inflate.
+      * lia.
 Qed.
 
 Theorem reduce_complete :
@@ -339,12 +373,13 @@ Proof. vm_compute. reflexivity. Qed.
 Example f3_sat : check f3 (fun v => negb (v =? 0)) = [].
 Proof. vm_compute. reflexivity. Qed.
 
-(** [honest_autoplay] agrees with [autoplay] up to the horizon. *)
+(** [honest_autoplay] agrees with [autoplay] up to the horizon.  The
+    autoplayed input is bound once outside the loop: [autoplay c ch t]
+    recomputes every timestep from 0, so calling it per [t] is quadratic. *)
 Definition honest_agrees (f : cnf) (a : assignment) : bool :=
   let c := reduce f in
-  forallb (fun t => if list_eq_dec sensor_eq_dec
-                         (autoplay c (choices_of (honest_choices f a)) t)
-                         (honest_autoplay f a t)
+  let inp := autoplay c (choices_of (honest_choices f a)) in
+  forallb (fun t => if list_eq_dec sensor_eq_dec (inp t) (honest_autoplay f a t)
                     then true else false)
           (seq 0 (S (horizon c))).
 

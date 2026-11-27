@@ -114,10 +114,68 @@ Fixpoint rep {X} (n : nat) (l : list X) : list X :=
 
 (** A slide from moves; an invalid move gives an empty (unclearable) slide. *)
 Definition slide_of (s e : time) (p : pos) (moves : list (kind * pos)) : note :=
-  Slide (match build p moves with
-         | Some sgs => mkSlide s e p sgs
-         | None => mkSlide s e p []
-         end).
+  Slide (mkSlide s e (path_of p moves)).
+
+(** ** Built slides are realizable *)
+
+Lemma edge_by_end_in : forall n, In (edge_by_end n) all_shapes.
+Proof. intros n. do 7 (destruct n as [|n]; [simpl; tauto|]). simpl; tauto. Qed.
+
+Lemma inner_by_end_in : forall n, In (inner_by_end n) all_shapes.
+Proof. intros n. do 7 (destruct n as [|n]; [simpl; tauto|]). simpl; tauto. Qed.
+
+Lemma outer_by_end_in : forall n, In (outer_by_end n) all_shapes.
+Proof. intros n. do 7 (destruct n as [|n]; [simpl; tauto|]). simpl; tauto. Qed.
+
+Lemma shape_for_in :
+  forall k d sg, shape_for k d = Some sg -> In (seg_shape sg) all_shapes.
+Proof.
+  intros k d sg H. unfold shape_for in H.
+  destruct k;
+    try (injection H as <-; simpl;
+         apply edge_by_end_in || apply inner_by_end_in || apply outer_by_end_in);
+    do 8 (destruct d as [|d]; try discriminate H;
+          try (injection H as <-; simpl; tauto)).
+Qed.
+
+Lemma build_in :
+  forall p moves sgs, build p moves = Some sgs ->
+  Forall (fun sg => In (seg_shape sg) all_shapes) sgs.
+Proof.
+  intros p moves. revert p.
+  induction moves as [| [k q] rest IH]; intros p sgs H; simpl in H.
+  - injection H as <-. constructor.
+  - destruct (shape_for k (dist p q)) as [sg|] eqn:Hsg; [| discriminate].
+    destruct (build q rest) as [sgs'|] eqn:Hb; [| discriminate].
+    injection H as <-. constructor.
+    + exact (shape_for_in _ _ _ Hsg).
+    + exact (IH q sgs' Hb).
+Qed.
+
+(** A nonempty chain of valid moves gives a realizable path. *)
+Lemma path_of_realizable :
+  forall p moves sgs, moves <> [] -> build p moves = Some sgs ->
+  realizable (path_of p moves).
+Proof.
+  intros p moves sgs Hne Hb.
+  exists p, sgs. repeat split.
+  - destruct moves as [| [k q] rest]; [contradiction|].
+    simpl in Hb. destruct (shape_for k (dist p q)); [| discriminate].
+    destruct (build q rest); [| discriminate].
+    injection Hb as <-. discriminate.
+  - exact (build_in p moves sgs Hb).
+  - unfold path_of. rewrite Hb. reflexivity.
+Qed.
+
+Lemma slide_of_valid :
+  forall s e p moves sgs, moves <> [] -> build p moves = Some sgs -> s <= e ->
+  match slide_of s e p moves with
+  | Slide sl => slide_valid sl
+  | Touch _ => True
+  end.
+Proof.
+  intros. split; [exact (path_of_realizable p moves sgs H H0) | assumption].
+Qed.
 
 Definition touch_at (t : time) (s : sensor) : note := Touch (mkTouch t s).
 

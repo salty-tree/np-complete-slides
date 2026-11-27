@@ -12,7 +12,7 @@
       [slide_end]: neither earlier nor later.  The player must make the
       touches that complete it; nothing is pressed automatically. *)
 
-From Stdlib Require Import List Arith Bool.
+From Stdlib Require Import List Arith Bool Lia.
 From NPSlides Require Import Sensor Slide Shapes Chart.
 Import ListNotations.
 
@@ -130,6 +130,71 @@ Qed.
 Lemma can_ap_of_check : forall inp c, chart_okb inp c = true -> can_ap c.
 Proof. intros inp c H. exists inp. apply chart_okb_correct. exact H. Qed.
 
+(** ** Extending a path
+
+    A longer path can look one step past the end of a shorter one: a
+    touch on the first step of [p2] skips the last step of [p1] in
+    [p1 ++ p2], but does nothing to [p1] alone (this is how separators
+    get "parked").  So [p1] and [p1 ++ p2] agree only while no touch can
+    see past the end of [p1]. *)
+
+(** A touch is safe for [p1] at progress [k] if it cannot see past the
+    end of [p1]: either step [k + 1] is still in [p1], or the touch
+    clears step [k] itself. *)
+Definition safe (p1 : list step) (k : nat) (s : sensor) : Prop :=
+  S k < length p1 \/
+  exists st, nth_error p1 k = Some st /\ step_matchb s st = true.
+
+Fixpoint trace_safe (p1 : list step) (k : nat) (ts : list sensor) : Prop :=
+  match ts with
+  | [] => True
+  | s :: ts' => safe p1 k s /\ trace_safe p1 (advance p1 k s) ts'
+  end.
+
+Lemma advance_app :
+  forall p1 p2 k s, safe p1 k s -> advance (p1 ++ p2) k s = advance p1 k s.
+Proof.
+  intros p1 p2 k s [Hk | [st [Hst Hm]]]; unfold advance.
+  - rewrite !nth_error_app1 by lia. reflexivity.
+  - assert (k < length p1) by (apply nth_error_Some; congruence).
+    rewrite nth_error_app1 by lia. rewrite Hst, Hm. reflexivity.
+Qed.
+
+Lemma trace_app :
+  forall p1 p2 ts k, trace_safe p1 k ts -> trace (p1 ++ p2) k ts = trace p1 k ts.
+Proof.
+  unfold trace. intros p1 p2 ts. induction ts as [| s ts IH]; intros k H; simpl in *.
+  - reflexivity.
+  - destruct H as [Hs Hts]. rewrite advance_app by exact Hs. apply IH, Hts.
+Qed.
+
+(** Extending a slide's path does not change its progress, as long as
+    no touch so far could see past the end of the original path. *)
+Lemma progress_app :
+  forall s e1 e2 p1 p2 i t,
+    (forall t', t' < t -> s <= t' ->
+       trace_safe p1 (progress (mkSlide s e1 p1) i t') (i t')) ->
+    progress (mkSlide s e2 (p1 ++ p2)) i t = progress (mkSlide s e1 p1) i t.
+Proof.
+  intros s e1 e2 p1 p2 i t H.
+  induction t as [| t IH]; simpl.
+  - reflexivity.
+  - rewrite IH by (intros; apply H; lia).
+    destruct (Nat.leb_spec s t).
+    + apply trace_app, H; lia.
+    + reflexivity.
+Qed.
+
+(** The safety condition is needed, even for a slide cleared on time:
+    [[A1; A2]] from 0 to 1 is cleared by touching [A1; A3] then [A2],
+    but the [A3] skips [A2] in [[A1; A2; A3]]. *)
+Example progress_app_unsafe :
+  let inp : input := fun t => match t with 0 => [A1; A3] | 1 => [A2] | _ => [] end in
+  slide_ok (mkSlide 0 1 [A1; A2]%slide) inp /\
+  progress (mkSlide 0 2 ([A1; A2]%slide ++ [A3]%slide)) inp 1 = 3 /\
+  progress (mkSlide 0 1 [A1; A2]%slide) inp 1 = 1.
+Proof. repeat split; try reflexivity. apply Nat.ltb_lt. reflexivity. Qed.
+
 (** ** Sanity checks: the 1-5 straight slide [A1; B1; C; B5; A5] *)
 
 Definition path_1_5 : list step := shape_steps straight_5.
@@ -153,11 +218,11 @@ Proof. simpl. auto with arith. Qed.
 (** A slide from time 2 to 3, traced entirely at time 3, is cleared; the
     same trace at time 2 is too early. *)
 Example slide_ok_on_time :
-  slide_ok (mkSlide 2 3 P1 [mkSegment straight_5 false])
+  slide_ok (mkSlide 2 3 path_1_5)
            (fun t => if t =? 3 then [A1; B1; C; B5; A5] else []).
 Proof. split; simpl; auto with arith. Qed.
 
 Example slide_not_ok_early :
-  ~ slide_ok (mkSlide 2 3 P1 [mkSegment straight_5 false])
+  ~ slide_ok (mkSlide 2 3 path_1_5)
              (fun t => if t =? 2 then [A1; B1; C; B5; A5] else []).
 Proof. intros [H _]. vm_compute in H. exact (Nat.lt_irrefl _ H). Qed.

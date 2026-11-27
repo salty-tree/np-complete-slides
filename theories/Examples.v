@@ -14,10 +14,7 @@ Fixpoint loops (n : nat) : list (kind * pos) :=
   match n with 0 => [] | S n' => loop_moves ++ loops n' end.
 
 Definition separator (j : nat) : note :=
-  Slide (match build P4 (loops j) with
-         | Some sgs => mkSlide 0 j P4 sgs
-         | None => mkSlide 0 0 P4 []
-         end).
+  Slide (mkSlide 0 j (path_of P4 (loops j))).
 
 Definition core : chart := [separator 1; separator 2; separator 3].
 
