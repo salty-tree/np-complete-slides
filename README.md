@@ -91,10 +91,11 @@ parking.
 ## Status
 
 - **Model and checker**: complete.
-- **`reduce_correct`**: proved, assuming the two directions below.
-- **`reduce_complete`** (satisfiable → can AP): still `Admitted`.  It is
-  tested on small formulas with `check`, which autoplays the honest
-  strategy for an assignment.
+- **`reduce_correct`**: proved, assuming `reduce_sound` below.
+- **`reduce_complete`** (satisfiable → can AP): proved, with no axioms.
+  The honest strategy is written in closed form as `honest_input`, one
+  kind of batch at a time, and every slide is followed batch by batch.
+  `check` also autoplays the honest strategy on small formulas.
 - **`reduce_sound`** (can AP → satisfiable): still `Admitted`.  It is
   tested against the attacks we found, which are kept as examples in
   `Reduction.v`: desynchronising the separators and parking them.
