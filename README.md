@@ -62,9 +62,13 @@ batches of 100 timesteps.
 - **Core loop**: `4^6v4`, which touches A4 A5 A6 B6 C B4 A4.
 - **Separators**: slides repeating the core loop *n* times from time 1 to
   time 100·*n*, plus a forced `A4` touch at 100·*n* − 1.  They act as a
-  clock: during batch *n* every slide in the loop is in loop *n* + 1.  The
-  extra `A4` stops the player from "parking" a separator on its final `A4`
-  while the longer separators run ahead.
+  clock: during batch *n* every slide in the loop is in loop *n* + 1.
+- **Parking**: touching `A5` while separator *n* waits on its final `A4`
+  "parks" it there while the longer separators run ahead.  This cannot be
+  ruled out entirely, since the player chooses the order of touches within
+  a timestep.  The forced `A4` completes any separator parked before
+  100·*n* − 1, too early.  Parking after that only moves the longer
+  separators ahead, which the soundness proof shows is harmless.
 - **Literal slides**: one per occurrence of a literal.
   - The prefix depends on polarity: `1-4` (via `B2`) for x, `1^4` (via
     `A2`) for ¬x.
@@ -91,14 +95,19 @@ parking.
 ## Status
 
 - **Model and checker**: complete.
-- **`reduce_correct`**: proved, assuming `reduce_sound` below.
-- **`reduce_complete`** (satisfiable → can AP): proved, with no axioms.
-  The honest strategy is written in closed form as `honest_input`, one
-  kind of batch at a time, and every slide is followed batch by batch.
-  `check` also autoplays the honest strategy on small formulas.
-- **`reduce_sound`** (can AP → satisfiable): still `Admitted`.  It is
-  tested against the attacks we found, which are kept as examples in
-  `Reduction.v`: desynchronising the separators and parking them.
+- **`reduce_correct`**: proved, with no axioms.
+- **`reduce_complete`** (satisfiable → can AP): the honest strategy is
+  written in closed form as `honest_input`, one kind of batch at a time,
+  and every slide is followed batch by batch.  `check` also autoplays the
+  honest strategy on small formulas.
+- **`reduce_sound`** (can AP → satisfiable): the assignment is read off
+  the input (`sound_assignment`: x is false iff `B2` is touched during its
+  selection).  A false literal enters the loop early, and stays at least
+  in step with the longest separator, because a slide's progress is
+  monotone in where it starts.  The forced `A4` stops the separators from
+  being ahead when it enters.  At its clause it is therefore on its tail,
+  and answering 8-2 with its sensor completes it too early.  The attacks
+  found while designing the gadgets are kept as examples in `Reduction.v`.
 
 ## Files
 
