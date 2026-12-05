@@ -4,7 +4,7 @@
     natural numbers (e.g. ticks). *)
 
 From Stdlib Require Import List.
-From NPSlides Require Import Sensor Slide Shapes.
+From NPSlides Require Import Sensor Slide.
 Import ListNotations.
 
 Definition time := nat.

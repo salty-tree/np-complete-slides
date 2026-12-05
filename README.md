@@ -20,7 +20,7 @@ make clean
 `B1`–`B8`, and `C`.  Slides never use the `D`/`E` sensors, so they are
 omitted.
 
-**Slides** (`Slide.v`, `Shapes.v`): a slide's path is a list of *steps*.
+**Slides** (`Slide.v`): a slide's path is a list of *steps*.
 Each step is a single sensor, or a choice of two (`s // t`).  The 31 slide
 shapes are stored in canonical form starting at `A1`.  Rotation and
 mirroring are applied when a shape is placed, and shapes can be chained end
@@ -49,7 +49,7 @@ touches, and every active slide sees every touch.
 - `can_ap c` means some input clears every note of `c`.
 
 `AP.v` also has an executable checker, `chart_okb`, proved equivalent to
-`can_ap`, and `Autoplay.v` builds inputs from a few player choices.
+`can_ap`, and an autoplayer builds inputs from a few player choices.
 Together they let gadgets be tested with `vm_compute`.
 
 **3SAT** (`SAT.v`): literals, clauses, CNF formulas, assignments,
@@ -89,7 +89,7 @@ batches of 100 timesteps.
     the matching literal early (a miss) unless that literal is late, i.e.
     true.
 
-`Minimal.v` is a hand-built instance for (x ∨ x ∨ ¬x) that shows the
+`Examples.v` has a hand-built instance for (x ∨ x ∨ ¬x) that shows the
 idea.  It predates the forced `A4` touches, so it is not guarded against
 parking.
 
@@ -115,14 +115,11 @@ parking.
 | File | Contents |
 |---|---|
 | `Sensor.v` | Sensors, positions, rotation and mirroring |
-| `Slide.v` | Steps, shapes, segments, chaining, path notation |
-| `Shapes.v` | The 31 slide shapes ([reference](https://drive.google.com/file/d/1h8pknfQQs9vIt4CaRTMl_hXc41eruvwJ/view)) |
+| `Slide.v` | Steps, shapes, segments, chaining, path notation, the 31 slide shapes ([reference](https://drive.google.com/file/d/1h8pknfQQs9vIt4CaRTMl_hXc41eruvwJ/view)) |
 | `Chart.v` | Touch notes, slides, charts |
-| `AP.v` | Slide progress, AP semantics, executable checker |
+| `AP.v` | Slide progress, AP semantics, executable checker, autoplay |
 | `SAT.v` | CNF formulas and satisfiability |
 | `Build.v` | Building slide paths from simai-style moves |
-| `Autoplay.v` | Generating inputs from player choices |
-| `Examples.v` | Separator sanity checks |
-| `Minimal.v` | Hand-built (x ∨ x ∨ ¬x) chart |
+| `Examples.v` | Separator sanity checks, hand-built (x ∨ x ∨ ¬x) chart |
 | `Reduction.v` | The reduction and its correctness proofs |
 | `ReductionTests.v` | `vm_compute` tests of honest play, and attacks |

@@ -2,7 +2,7 @@
 
     [reduce f] builds a chart that can be APed iff [f] is satisfiable.
 
-    Layout (following [Minimal]): time is split into batches of
+    Layout (following the minimal example in [Examples]): time is split into batches of
     [batch_len] timesteps, and separator slides force one core loop per
     batch.  Each variable gets a selection window; each clause gets a
     clause window after every selection has finished.
@@ -10,7 +10,7 @@
     use [check] at the bottom to test honest play on small formulas. *)
 
 From Stdlib Require Import List Arith Bool Lia.
-From NPSlides Require Import Sensor Slide Shapes Chart AP Build Autoplay SAT.
+From NPSlides Require Import Sensor Slide Chart AP Build SAT.
 Import ListNotations.
 
 (** ** Layout *)

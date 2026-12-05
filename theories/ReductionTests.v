@@ -4,7 +4,7 @@
     This is the slow part of the build. *)
 
 From Stdlib Require Import List Arith Bool Lia.
-From NPSlides Require Import Sensor Slide Shapes Chart AP Build Autoplay SAT Reduction.
+From NPSlides Require Import Sensor Slide Chart AP Build SAT Reduction.
 Import ListNotations.
 
 (** Proves [a = b] by computation.  Unlike [vm_compute; reflexivity],

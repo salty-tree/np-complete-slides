@@ -6,7 +6,7 @@
     are geometric: clockwise means increasing position. *)
 
 From Stdlib Require Import List Arith.
-From NPSlides Require Import Sensor Slide Shapes Chart.
+From NPSlides Require Import Sensor Slide Chart.
 Import ListNotations.
 
 Inductive kind : Type :=
@@ -20,7 +20,7 @@ Inductive kind : Type :=
 (** Clockwise distance from [p] to [q], in 0..7. *)
 Definition dist (p q : pos) : nat := (pos_to_nat q + 8 - pos_to_nat p) mod 8.
 
-(** Shapes indexed by the 0-based index of their end position. *)
+(** indexed by the 0-based index of their end position. *)
 Definition edge_by_end (e : nat) : shape :=
   match e with
   | 0 => edge_1 | 1 => edge_2 | 2 => edge_3 | 3 => edge_4
