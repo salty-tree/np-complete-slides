@@ -9,7 +9,8 @@ only touch notes and slides.
 Requires Rocq 9.1 (with Stdlib).
 
 ```sh
-make        # builds everything; Reduction.v is the slow part
+make        # builds everything; ReductionTests.v is the slow part
+make -f Makefile.rocq theories/Reduction.vo   # skip the tests
 make clean
 ```
 
@@ -107,7 +108,7 @@ parking.
   monotone in where it starts.  The forced `A4` stops the separators from
   being ahead when it enters.  At its clause it is therefore on its tail,
   and answering 8-2 with its sensor completes it too early.  The attacks
-  found while designing the gadgets are kept as examples in `Reduction.v`.
+  found while designing the gadgets are kept as examples in `ReductionTests.v`.
 
 ## Files
 
@@ -123,4 +124,5 @@ parking.
 | `Autoplay.v` | Generating inputs from player choices |
 | `Examples.v` | Separator sanity checks |
 | `Minimal.v` | Hand-built (x ∨ x ∨ ¬x) chart |
-| `Reduction.v` | The reduction, correctness statements, tests and attacks |
+| `Reduction.v` | The reduction and its correctness proofs |
+| `ReductionTests.v` | `vm_compute` tests of honest play, and attacks |

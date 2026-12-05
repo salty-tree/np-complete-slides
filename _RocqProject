@@ -11,3 +11,4 @@ theories/Examples.v
 theories/Autoplay.v
 theories/Minimal.v
 theories/Reduction.v
+theories/ReductionTests.v
